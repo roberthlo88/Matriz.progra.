@@ -308,9 +308,15 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
       </div>
       <div id="imp" class="imp" hidden></div>
       <div class="paste" id="waPanel" hidden>
-        <div class="row"><b>Reporte para WhatsApp</b><span class="lbl">Puedes corregir el texto antes de enviarlo.</span><span class="sp"></span><button class="btn sm" id="waClose">Cerrar</button></div>
-        <textarea id="waText" rows="14" aria-label="Texto del reporte"></textarea>
-        <div class="row"><button class="btn primary sm" id="waOpen">Abrir WhatsApp</button><button class="btn sm" id="waCopy">Copiar texto</button></div>
+        <div class="row"><b>Reporte para WhatsApp</b><span class="lbl">Imagen de la tabla de programación</span><span class="sp"></span><button class="btn sm" id="waClose">Cerrar</button></div>
+        <img id="waImg" alt="Tabla de programación lista para enviar" style="max-width:100%;height:auto;border:1px solid var(--grid);border-radius:8px;background:#fff;margin-top:10px">
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary sm" id="waShare" hidden>Compartir</button>
+          <button class="btn primary sm" id="waCopyImg">Copiar imagen</button>
+          <button class="btn sm" id="waDown">Descargar imagen</button>
+          <button class="btn sm" id="waOpen">Abrir WhatsApp</button>
+        </div>
+        <p class="note" id="waHelp">En computadora: copia la imagen, abre WhatsApp y pégala con Ctrl+V. En celular: pulsa Compartir y elige WhatsApp.</p>
       </div>
       <datalist id="zonas"></datalist>
       <div class="tw">
@@ -703,40 +709,92 @@ function renderAvail(){
 }
 
 /* ---------- reporte por WhatsApp ---------- */
-function buildReport(){
-  var c=fleetCounts(),tot=c.TRABAJANDO+c.PROGRAMADO+c.LIBRE+c.MANTTO+c.PARADO,su=staffUse(),L=[];
-  L.push('*PROGRAMACIÓN DE TRANSPORTE*');
-  if(validISO(S.cfg.fecha))L.push(fmtLong(S.cfg.fecha));
-  L.push('');
-  L.push('Resumen de '+tot+(S.cfg.contar==='ambos'?' unidades: ':' tractos: ')+c.TRABAJANDO+' trabajando, '+c.PROGRAMADO+' programados, '+c.LIBRE+' libres, '+c.MANTTO+' en mantenimiento, '+c.PARADO+' parados.');
-  L.push('Personal en uso: '+su.cond.uso+' de '+su.cond.total+' conductores y '+su.aux.uso+' de '+su.aux.total+' auxiliares.');
-  var groups={},order=[];
-  S.servicios.forEach(function(s){
-    if(s.estado!=='TRABAJANDO'&&s.estado!=='PROGRAMADO')return;
-    var g=(s.operacion||'').trim()||'Sin operación';
-    if(!groups[g]){groups[g]=[];order.push(g)}
-    groups[g].push(s);
+var WA={url:'',blob:null};
+function reportImage(cb){
+  var W=1050,pad=20,rowH=28,FONT='system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+  var COL={t:'#257de0',p:'#f2a600',l:'#00b894',m:'#f47230',x:'#6a4ce2'};
+  var ST={TRABAJANDO:['Trabajando',COL.t],PROGRAMADO:['Programado',COL.p],MANTENIMIENTO:['Mantenimiento',COL.m],PARADO:['Parado',COL.x]};
+  var c=fleetCounts(),su=staffUse();
+  var list=S.servicios.filter(function(s){return s.estado&&ST[s.estado]});
+  var ops=OPERACIONES.slice();
+  list.forEach(function(s){var o=(s.operacion||'').trim();if(o&&ops.indexOf(o)<0)ops.push(o)});
+  function opKey(s){var i=ops.indexOf((s.operacion||'').trim());return i<0?ops.length:i}
+  list=list.map(function(s,i){return {s:s,i:i}}).sort(function(a,b){return opKey(a.s)-opKey(b.s)||a.i-b.i}).map(function(x){return x.s});
+  var cols=[['Tipo de operación',160],['Tracto',80],['Carreta',80],['Conductor',280],['Auxiliar',280],['Estado',130]];
+  var m=document.createElement('canvas').getContext('2d');m.font='12.5px '+FONT;
+  function wrap(text,maxW){
+    var words=text.split(' '),lines=[],cur='';
+    words.forEach(function(w){var t=cur?cur+' '+w:w;if(m.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});
+    if(cur)lines.push(cur);return lines;
+  }
+  var inTable={};list.forEach(function(s){inTable[norm(s.tracto)]=1});
+  var base=S.tractos.filter(function(r){return r.placa&&actualOf('tr',r)==='MANTTO'&&!inTable[norm(r.placa)]}).map(function(r){return r.placa});
+  var foot=[];
+  function addFoot(label,arr){wrap(label+' ('+arr.length+'): '+(arr.length?arr.join(', '):'ninguno'),W-2*pad).forEach(function(l){foot.push(l)})}
+  if(base.length)addFoot('En mantenimiento',base);
+  addFoot('Tractos libres',availList('tr'));addFoot('Carretas libres',availList('ca'));
+  addFoot('Conductores libres',availList('cond'));addFoot('Auxiliares libres',availList('aux'));
+  var top=96,y0=top+30,body=Math.max(list.length,1)*rowH,H=y0+body+18+foot.length*18+pad;
+  var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
+  var x=cv.getContext('2d');x.scale(2,2);x.textBaseline='alphabetic';
+  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
+  x.fillStyle='#191919';x.font='bold 19px '+FONT;x.fillText('Programación de transporte',pad,34);
+  x.font='13px '+FONT;x.fillStyle='#666666';x.textAlign='right';x.fillText(validISO(S.cfg.fecha)?fmtLong(S.cfg.fecha):'',W-pad,34);x.textAlign='left';
+  var px=pad;
+  [[COL.t,c.TRABAJANDO,'Trabajando'],[COL.p,c.PROGRAMADO,'Programado'],[COL.l,c.LIBRE,'Libre'],[COL.m,c.MANTTO,'Mantenimiento'],[COL.x,c.PARADO,'Parado']].forEach(function(it){
+    x.fillStyle=it[0];x.beginPath();x.arc(px+5,55,5,0,Math.PI*2);x.fill();
+    var n=String(it[1]);x.font='bold 13px '+FONT;x.fillStyle='#191919';x.fillText(n,px+16,60);
+    var nw=x.measureText(n).width;x.font='13px '+FONT;x.fillStyle='#666666';x.fillText(it[2],px+21+nw,60);
+    px+=21+nw+x.measureText(it[2]).width+24;
   });
-  var ops=OPERACIONES.filter(function(o){return groups[o]}).concat(order.filter(function(o){return OPERACIONES.indexOf(o)<0}));
-  ops.forEach(function(g){
-    L.push('');L.push('*'+g+'* ('+groups[g].length+')');
-    groups[g].forEach(function(s){
-      var u=s.tracto||'sin tracto';if(s.carreta)u+=' / '+s.carreta;
-      var pe=[s.conductor||'sin conductor'];if(s.auxiliar)pe.push(s.auxiliar);
-      L.push('• '+u+' – '+pe.join(' + ')+' – '+(s.estado==='TRABAJANDO'?'Trabajando':'Programado'));
+  x.fillStyle='#666666';x.font='13px '+FONT;
+  x.fillText('Personal en uso: '+su.cond.uso+' de '+su.cond.total+' conductores · '+su.aux.uso+' de '+su.aux.total+' auxiliares',pad,82);
+  x.fillStyle='#f1f1f1';x.fillRect(pad,top,W-2*pad,30);
+  var cx=pad;x.font='bold 12px '+FONT;x.fillStyle='#555555';
+  cols.forEach(function(k){x.fillText(k[0],cx+8,top+19);cx+=k[1]});
+  function fit(text,maxW){
+    text=String(text||'');
+    if(x.measureText(text).width<=maxW)return text;
+    while(text.length>1&&x.measureText(text+'…').width>maxW)text=text.slice(0,-1);
+    return text+'…';
+  }
+  if(!list.length){x.font='13px '+FONT;x.fillStyle='#666666';x.fillText('Todavía no hay servicios asignados.',pad+8,y0+19)}
+  var prev=null;
+  list.forEach(function(s,i){
+    var y=y0+i*rowH,op=(s.operacion||'').trim()||'Sin operación',first=op!==prev;prev=op;
+    x.fillStyle=first&&i?'#c9c9c9':'#e7e7e7';x.fillRect(pad,y,W-2*pad,1);
+    var vals=[first?op:'',s.tracto,s.carreta,s.conductor,s.auxiliar],xx=pad;
+    x.font='12.5px '+FONT;
+    vals.forEach(function(v,k){
+      x.fillStyle=k===0?'#191919':'#222222';
+      x.font=(k===0?'bold ':'')+'12.5px '+FONT;
+      x.fillText(fit(v,cols[k][1]-14),xx+8,y+18);xx+=cols[k][1];
     });
+    var e=ST[s.estado];
+    x.fillStyle=e[1];x.beginPath();x.arc(xx+14,y+14,5,0,Math.PI*2);x.fill();
+    x.font='12.5px '+FONT;x.fillStyle='#222222';x.fillText(fit(e[0],cols[5][1]-30),xx+25,y+18);
   });
-  function plates(st){return S.tractos.filter(function(r){return r.placa&&actualOf('tr',r)===st}).map(function(r){return r.placa})}
-  var mm=plates('MANTTO'),pp=plates('PARADO');
-  if(mm.length||pp.length)L.push('');
-  if(mm.length)L.push('*En mantenimiento:* '+mm.join(', '));
-  if(pp.length)L.push('*Parados:* '+pp.join(', '));
-  L.push('');L.push('*Libres*');
-  [['Tractos','tr'],['Carretas','ca'],['Conductores','cond'],['Auxiliares','aux']].forEach(function(x){
-    var a=availList(x[1]);L.push(x[0]+' ('+a.length+'): '+(a.length?a.join(', '):'ninguno'));
-  });
-  return L.join('\n');
+  var yf=y0+body;
+  x.fillStyle='#c9c9c9';x.fillRect(pad,yf,W-2*pad,1);
+  x.font='12.5px '+FONT;x.fillStyle='#444444';
+  foot.forEach(function(l,i){x.fillText(l,pad,yf+24+i*18)});
+  cv.toBlob(cb,'image/png');
 }
+function waCaption(){
+  var c=fleetCounts();
+  return 'Programación de transporte'+(validISO(S.cfg.fecha)?' – '+fmtLong(S.cfg.fecha):'')+'\n'+c.TRABAJANDO+' trabajando, '+c.PROGRAMADO+' programados, '+c.LIBRE+' libres, '+c.MANTTO+' en mantenimiento, '+c.PARADO+' parados.';
+}
+function showReport(){
+  recalc();
+  $('#waPanel').hidden=false;
+  reportImage(function(blob){
+    if(!blob)return toast('No se pudo generar la imagen.');
+    WA.blob=blob;if(WA.url)URL.revokeObjectURL(WA.url);
+    WA.url=URL.createObjectURL(blob);$('#waImg').src=WA.url;
+    try{var t=new File([blob],'x.png',{type:'image/png'});$('#waShare').hidden=!(navigator.canShare&&navigator.canShare({files:[t]}))}catch(e){$('#waShare').hidden=true}
+  });
+}
+function waFile(){return new File([WA.blob],'Programacion_'+S.cfg.fecha+'.png',{type:'image/png'})}
 
 /* ---------- Programación: contadores y registro ---------- */
 function renderCounters(){
@@ -1276,18 +1334,23 @@ function bind(){
   $('#zonaF').addEventListener('change',function(e){S.zona=e.target.value;filterServicios()});
   $('#file').addEventListener('change',function(e){handleFile(e.target.files[0]);e.target.value=''});
   $('#btnExpU').addEventListener('click',exportProg);
-  $('#btnWa').addEventListener('click',function(){recalc();$('#waText').value=buildReport();$('#waPanel').hidden=false;$('#waText').scrollTop=0});
+  $('#btnWa').addEventListener('click',showReport);
   $('#waClose').addEventListener('click',function(){$('#waPanel').hidden=true});
-  $('#waOpen').addEventListener('click',function(){
-    var t=$('#waText').value.trim();if(!t)return;
-    window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');
+  $('#waShare').addEventListener('click',function(){
+    if(!WA.blob)return;
+    navigator.share({files:[waFile()],title:'Programación de transporte'}).catch(function(e){if(e&&e.name!=='AbortError')toast('No se pudo compartir.')});
   });
-  $('#waCopy').addEventListener('click',function(){
-    var ta=$('#waText');
-    function fallback(){ta.select();try{document.execCommand('copy');toast('Texto copiado.')}catch(e){toast('Selecciona el texto y cópialo.')}}
-    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(function(){toast('Texto copiado.')},fallback);
-    else fallback();
+  $('#waCopyImg').addEventListener('click',function(){
+    if(!WA.blob)return;
+    try{
+      navigator.clipboard.write([new ClipboardItem({'image/png':WA.blob})]).then(function(){toast('Imagen copiada. Pégala en WhatsApp con Ctrl+V.')},function(){toast('No se pudo copiar. Usa Descargar imagen.')});
+    }catch(e){toast('Tu navegador no deja copiar imágenes. Usa Descargar imagen.')}
   });
+  $('#waDown').addEventListener('click',function(){
+    if(!WA.url)return;
+    var a=document.createElement('a');a.href=WA.url;a.download='Programacion_'+S.cfg.fecha+'.png';document.body.appendChild(a);a.click();a.remove();
+  });
+  $('#waOpen').addEventListener('click',function(){window.open('https://wa.me/?text='+encodeURIComponent(waCaption()),'_blank','noopener')});
   $('#btnExpH').addEventListener('click',exportHist);
   $$('.seg button').forEach(function(b){b.addEventListener('click',function(){S.filtro=b.getAttribute('data-f');S.sel='';renderDash()})});
   $('#selPer').addEventListener('change',function(e){S.sel=e.target.value;renderDash()});
