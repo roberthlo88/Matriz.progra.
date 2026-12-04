@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() { return request.auth.token.email; }
+    function esEditor() { return request.auth != null && email() == 'supervisor.operaciones@australgroup.com.pe'; }
+    function esLector() { return request.auth != null && email() == 'jefetransportes@australgroup.com.pe'; }
+
+    match /{document=**} {
+      allow read: if esEditor() || esLector();
+      allow write: if esEditor();
+    }
+  }
+}
