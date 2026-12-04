@@ -149,9 +149,11 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
 .note a{color:var(--ink);text-decoration:underline;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:150px;overflow:auto}
 .chip{border:1px solid var(--grid);background:var(--plane);border-radius:999px;padding:2px 10px;font-size:12.5px;white-space:nowrap}
-.av .v small{font-size:14px;font-weight:500;color:var(--ink2)}
+.av .v small,.stat .v small{font-size:14px;font-weight:500;color:var(--ink2)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--inv-bg);color:var(--inv-fg);padding:9px 16px;border-radius:9px;font-size:13px;z-index:20;max-width:calc(100vw - 32px);box-shadow:var(--shadow)}
 .dim{opacity:.5}
+.bar-t{height:6px;border-radius:3px;background:var(--grid);margin-top:10px;overflow:hidden}
+.bar-t i{display:block;height:100%;width:0;background:var(--ink);border-radius:3px}
 @media (max-width:900px){
   .g4,.g5,.g6{grid-template-columns:repeat(2,minmax(0,1fr))}
   .g2{grid-template-columns:minmax(0,1fr)}
@@ -302,13 +304,19 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
         <label class="btn" id="lblUp" for="file" style="cursor:pointer" data-w-label>Subir Excel</label>
         <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden>
         <button class="btn" id="btnExpU">Descargar Excel</button>
+        <button class="btn" id="btnWa">Reporte WhatsApp</button>
       </div>
       <div id="imp" class="imp" hidden></div>
+      <div class="paste" id="waPanel" hidden>
+        <div class="row"><b>Reporte para WhatsApp</b><span class="lbl">Puedes corregir el texto antes de enviarlo.</span><span class="sp"></span><button class="btn sm" id="waClose">Cerrar</button></div>
+        <textarea id="waText" rows="14" aria-label="Texto del reporte"></textarea>
+        <div class="row"><button class="btn primary sm" id="waOpen">Abrir WhatsApp</button><button class="btn sm" id="waCopy">Copiar texto</button></div>
+      </div>
       <datalist id="zonas"></datalist>
       <div class="tw">
         <table class="ed">
           <thead><tr>
-            <th class="n">#</th><th style="min-width:170px">Tipo de operación</th><th>Tracto</th><th>Carreta</th><th>Ubicación aprox</th><th style="min-width:220px">Detalle</th><th>Conductor</th><th>Auxiliar</th><th>Estado</th><th></th>
+            <th class="n">#</th><th style="min-width:170px">Tipo de operación</th><th>Tracto</th><th>Carreta</th><th>Conductor</th><th>Auxiliar</th><th>Estado</th><th></th>
           </tr></thead>
           <tbody id="tb-servicios"></tbody>
         </table>
@@ -320,6 +328,10 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
 
   <!-- DASHBOARD -->
   <section id="v-dashboard" role="tabpanel" aria-labelledby="t-dashboard" hidden>
+    <div class="grid g2 mb" id="staff">
+      <div class="card stat"><div class="lb">Conductores en uso</div><div class="v" id="s-c">—</div><div class="n" id="s-c-n"></div><div class="bar-t"><i id="s-c-b"></i></div></div>
+      <div class="card stat"><div class="lb">Auxiliares en uso</div><div class="v" id="s-a">—</div><div class="n" id="s-a-n"></div><div class="bar-t"><i id="s-a-b"></i></div></div>
+    </div>
     <div class="row filters">
       <div class="seg" role="group" aria-label="Periodo">
         <button data-f="todo" aria-pressed="true">Todo</button>
@@ -364,7 +376,7 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
         <table class="hs">
           <thead><tr>
             <th>Fecha</th><th>Día</th><th>Semana</th><th>Mes</th><th class="n">Año</th>
-            <th class="n">Trabajando</th><th class="n">Programado</th><th class="n">Libre</th><th class="n">Mantto</th><th class="n">Parado</th><th class="n">Total</th><th class="n">Disponibles</th><th class="n">% Disp.</th><th class="n">% Ocup.</th><th></th>
+            <th class="n">Trabajando</th><th class="n">Programado</th><th class="n">Libre</th><th class="n">Mantto</th><th class="n">Parado</th><th class="n">Total</th><th class="n">Disponibles</th><th class="n">% Disp.</th><th class="n">% Ocup.</th><th class="n">Conductores</th><th class="n">Auxiliares</th><th></th>
           </tr></thead>
           <tbody id="tbH"></tbody>
         </table>
@@ -515,7 +527,7 @@ function applyPerm(){
   $('#file').disabled=!S.canWrite;
   $$('#v-disponibles .cell,#v-disponibles .est select,#v-disponibles .x,#tb-servicios .cell,#tb-servicios .est select,#tb-servicios .x').forEach(function(i){i.disabled=!S.canWrite});
   $$('#tbH .x').forEach(function(i){i.hidden=!S.canWrite});
-  if(S.live)setPill(S.canWrite?'on':'ro',S.canWrite?'En vivo':'En vivo · solo lectura');
+  if(S.live)setPill(S.canWrite?'on':'ro',S.canWrite?'En vivo · editor':'En vivo · solo lectura');
 }
 function denied(e){
   if(e&&(e.code==='invalid_argument'||e.code==='permission-denied')&&S.canWrite){S.canWrite=false;applyPerm()}
@@ -542,12 +554,10 @@ mkGrid('servicios',{coll:'servicios',kind:null,cols:[
   {f:'operacion',k:'d',dk:'op',ph:'— operación —',first:true},
   {f:'tracto',k:'d',dk:'tr',ph:'— tracto —',dupk:'tr'},
   {f:'carreta',k:'d',dk:'ca',ph:'— carreta —',dupk:'ca'},
-  {f:'ubicacion',k:'t',ph:'Ubicación'},
-  {f:'detalle',k:'t',ph:'Detalle del servicio'},
   {f:'conductor',k:'d',dk:'cond',ph:'— conductor —',dupk:'cond'},
   {f:'auxiliar',k:'d',dk:'aux',ph:'— auxiliar —',dupk:'aux'},
   {f:'estado',k:'s',vals:[['','Sin asignar'],['PROGRAMADO','Programado'],['TRABAJANDO','Trabajando'],['MANTENIMIENTO','Mantenimiento'],['PARADO','Parado']],def:'',dot:true}
-],act:false,def:function(){return {operacion:S.zona||'',tracto:'',carreta:'',ubicacion:'',detalle:'',conductor:'',auxiliar:'',estado:'PROGRAMADO'}}});
+],act:false,def:function(){return {operacion:S.zona||'',tracto:'',carreta:'',conductor:'',auxiliar:'',estado:'PROGRAMADO'}}});
 
 function saveField(g,id,f,v){
   var arr=S[g.name],cur=arr.filter(function(u){return u.id===id})[0];
@@ -605,7 +615,7 @@ function makeRow(g,u){
   del.addEventListener('click',function(){
     if(del.classList.contains('arm')){
       clearTimeout(armT);
-      if(lim)enqueue(g.coll+'/'+u.id,function(){return S.db.doc(g.coll+'/'+u.id).update({operacion:'',carreta:'',ubicacion:'',detalle:'',conductor:'',auxiliar:'',estado:''})}).catch(denied);
+      if(lim)enqueue(g.coll+'/'+u.id,function(){return S.db.doc(g.coll+'/'+u.id).update({operacion:'',carreta:'',conductor:'',auxiliar:'',estado:''})}).catch(denied);
       else enqueue(g.coll+'/'+u.id,function(){return S.db.doc(g.coll+'/'+u.id).delete()}).catch(denied);
     }else{
       del.classList.add('arm');del.textContent=lim?'¿Limpiar?':'¿Quitar?';
@@ -652,7 +662,7 @@ function filterServicios(){
   S.servicios.forEach(function(u){
     var r=GRIDS.servicios.rows[u.id];if(!r)return;
     var okZ=!S.zona||norm(u.operacion)===norm(S.zona);
-    var okQ=!q||norm([u.operacion,u.tracto,u.carreta,u.ubicacion,u.detalle,u.conductor,u.auxiliar,u.estado].join(' ')).indexOf(q)>=0;
+    var okQ=!q||norm([u.operacion,u.tracto,u.carreta,u.conductor,u.auxiliar,u.estado].join(' ')).indexOf(q)>=0;
     r.tr.hidden=!(okZ&&okQ);
   });
 }
@@ -692,6 +702,42 @@ function renderAvail(){
   });
 }
 
+/* ---------- reporte por WhatsApp ---------- */
+function buildReport(){
+  var c=fleetCounts(),tot=c.TRABAJANDO+c.PROGRAMADO+c.LIBRE+c.MANTTO+c.PARADO,su=staffUse(),L=[];
+  L.push('*PROGRAMACIÓN DE TRANSPORTE*');
+  if(validISO(S.cfg.fecha))L.push(fmtLong(S.cfg.fecha));
+  L.push('');
+  L.push('Resumen de '+tot+(S.cfg.contar==='ambos'?' unidades: ':' tractos: ')+c.TRABAJANDO+' trabajando, '+c.PROGRAMADO+' programados, '+c.LIBRE+' libres, '+c.MANTTO+' en mantenimiento, '+c.PARADO+' parados.');
+  L.push('Personal en uso: '+su.cond.uso+' de '+su.cond.total+' conductores y '+su.aux.uso+' de '+su.aux.total+' auxiliares.');
+  var groups={},order=[];
+  S.servicios.forEach(function(s){
+    if(s.estado!=='TRABAJANDO'&&s.estado!=='PROGRAMADO')return;
+    var g=(s.operacion||'').trim()||'Sin operación';
+    if(!groups[g]){groups[g]=[];order.push(g)}
+    groups[g].push(s);
+  });
+  var ops=OPERACIONES.filter(function(o){return groups[o]}).concat(order.filter(function(o){return OPERACIONES.indexOf(o)<0}));
+  ops.forEach(function(g){
+    L.push('');L.push('*'+g+'* ('+groups[g].length+')');
+    groups[g].forEach(function(s){
+      var u=s.tracto||'sin tracto';if(s.carreta)u+=' / '+s.carreta;
+      var pe=[s.conductor||'sin conductor'];if(s.auxiliar)pe.push(s.auxiliar);
+      L.push('• '+u+' – '+pe.join(' + ')+' – '+(s.estado==='TRABAJANDO'?'Trabajando':'Programado'));
+    });
+  });
+  function plates(st){return S.tractos.filter(function(r){return r.placa&&actualOf('tr',r)===st}).map(function(r){return r.placa})}
+  var mm=plates('MANTTO'),pp=plates('PARADO');
+  if(mm.length||pp.length)L.push('');
+  if(mm.length)L.push('*En mantenimiento:* '+mm.join(', '));
+  if(pp.length)L.push('*Parados:* '+pp.join(', '));
+  L.push('');L.push('*Libres*');
+  [['Tractos','tr'],['Carretas','ca'],['Conductores','cond'],['Auxiliares','aux']].forEach(function(x){
+    var a=availList(x[1]);L.push(x[0]+' ('+a.length+'): '+(a.length?a.join(', '):'ninguno'));
+  });
+  return L.join('\n');
+}
+
 /* ---------- Programación: contadores y registro ---------- */
 function renderCounters(){
   var c=fleetCounts();
@@ -723,9 +769,9 @@ function saveCfg(patch){
   renderCounters();renderRegister();
 }
 function registrar(){
-  var c=fleetCounts(),id=S.cfg.fecha;
+  var c=fleetCounts(),su=staffUse(),id=S.cfg.fecha;
   if(!validISO(id))return toast('Elige una fecha válida.');
-  var data={fecha:id,trabajo:c.TRABAJANDO,programado:c.PROGRAMADO,libre:c.LIBRE,mantto:c.MANTTO,parado:c.PARADO,base:S.cfg.contar,actualizado:new Date().toISOString()};
+  var data={fecha:id,trabajo:c.TRABAJANDO,programado:c.PROGRAMADO,libre:c.LIBRE,mantto:c.MANTTO,parado:c.PARADO,cond:su.cond.uso,condTotal:su.cond.total,aux:su.aux.uso,auxTotal:su.aux.total,base:S.cfg.contar,actualizado:new Date().toISOString()};
   var existed=S.days.some(function(d){return d.fecha===id});
   $('#btnReg').disabled=true;
   enqueue('days/'+id,function(){return S.db.doc('days/'+id).set(data)}).then(function(){
@@ -824,7 +870,7 @@ function parseProg(rows,out){
     else if(raw==='LIBRE'){out.libres++;e=null}
     else{out.sinEstado++;e='PROGRAMADO'}
     out.refs.push({tracto:u.tracto,carreta:u.carreta,conductor:u.conductor,auxiliar:u.auxiliar});
-    if(e)out.servicios.push({operacion:u.zona,tracto:u.tracto,carreta:u.carreta,ubicacion:u.ubicacion,detalle:u.detalle,conductor:u.conductor,auxiliar:u.auxiliar,estado:e});
+    if(e)out.servicios.push({operacion:u.zona,tracto:u.tracto,carreta:u.carreta,conductor:u.conductor,auxiliar:u.auxiliar,estado:e});
   }
 }
 function parseWorkbook(buf,name){
@@ -916,11 +962,11 @@ function exportProg(){
     d.push([p?p.nombre:'',p?(isCond(p)?'CONDUCTOR':'AUXILIAR'):'',p?(p.estado||'LIBRE'):'','',t?t.placa:'',t?(t.estado||'LIBRE'):'','',c?c.placa:'',c?(c.estado||'LIBRE'):'']);
   }
   var w1=XLSX.utils.aoa_to_sheet(d);w1['!cols']=[{wch:34},{wch:12},{wch:12},{wch:3},{wch:12},{wch:12},{wch:3},{wch:12},{wch:12}];
-  var a=[[],[],['','FECHA',null],[],['TIPO DE OPERACIÓN','TRACTO','CARRETA','UBICACIÓN APROX','DETALLE','CONDUCTOR 1','AUXILIAR','ESTADO']];
-  S.servicios.forEach(function(s){a.push([s.operacion||'',s.tracto||'',s.carreta||'',s.ubicacion||'',s.detalle||'',s.conductor||'',s.auxiliar||'',s.estado||''])});
+  var a=[[],[],['','FECHA',null],[],['TIPO DE OPERACIÓN','TRACTO','CARRETA','CONDUCTOR 1','AUXILIAR','ESTADO']];
+  S.servicios.forEach(function(s){a.push([s.operacion||'',s.tracto||'',s.carreta||'',s.conductor||'',s.auxiliar||'',s.estado||''])});
   var w2=XLSX.utils.aoa_to_sheet(a);
   w2['C3']={t:'n',v:isoToSerial(S.cfg.fecha),z:'dd/mm/yyyy'};
-  w2['!cols']=[{wch:12},{wch:12},{wch:12},{wch:18},{wch:48},{wch:32},{wch:30},{wch:15}];
+  w2['!cols']=[{wch:26},{wch:12},{wch:12},{wch:34},{wch:32},{wch:15}];
   var wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,w1,'DATOS');XLSX.utils.book_append_sheet(wb,w2,'PROGRAMACION DE TRANSPORTE');
   saveXlsx(wb,'PROGRAMACION_'+S.cfg.fecha+'.xlsx');
@@ -932,7 +978,7 @@ function enrich(d){
   var t=+d.trabajo||0,p=+d.programado||0,l=+d.libre||0,m=+d.mantto||0,pa=+d.parado||0;
   var total=t+p+l+m+pa,disp=total-m-pa;
   return {fecha:d.fecha,dia:DIAS[dt.getUTCDay()],w:w.w,wy:w.y,wk:w.y+'-'+pad(w.w,2),mes:MESES[dt.getUTCMonth()],mk:d.fecha.slice(0,7),anio:dt.getUTCFullYear(),
-    t:t,p:p,l:l,m:m,pa:pa,total:total,disp:disp,pd:total?disp/total:null,po:disp?(disp-l)/disp:null};
+    t:t,p:p,l:l,m:m,pa:pa,cu:+d.cond||0,ct:+d.condTotal||0,au:+d.aux||0,at:+d.auxTotal||0,total:total,disp:disp,pd:total?disp/total:null,po:disp?(disp-l)/disp:null};
 }
 function allRows(){
   return S.days.filter(function(d){return d&&validISO(d.fecha||'')}).map(enrich).sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0});
@@ -945,7 +991,7 @@ function exportHist(){
   if(!haveXLSX())return toast('No se pudo cargar el generador de Excel.');
   var rows=allRows();
   if(!rows.length)return toast('Todavía no hay días registrados.');
-  var head=['Fecha','Día','Semana','Mes','Año','Trabajando','Programado','Libre','Mantto','Parado','Total','Disponibles','% Disponibilidad','% Ocupabilidad'];
+  var head=['Fecha','Día','Semana','Mes','Año','Trabajando','Programado','Libre','Mantto','Parado','Total','Disponibles','% Disponibilidad','% Ocupabilidad','Conductores en uso','Conductores total','Auxiliares en uso','Auxiliares total'];
   var ws=XLSX.utils.aoa_to_sheet([head]);
   rows.forEach(function(r,i){
     var n=i+2;
@@ -957,8 +1003,9 @@ function exportHist(){
     ws['M'+n]=r.pd==null?{t:'s',v:'',f:'IF(K'+n+'=0,"",L'+n+'/K'+n+')'}:{t:'n',v:r.pd,z:'0.0%',f:'IF(K'+n+'=0,"",L'+n+'/K'+n+')'};
     ws['N'+n]=r.po==null?{t:'s',v:'',f:'IF(L'+n+'=0,"",(L'+n+'-H'+n+')/L'+n+')'}:{t:'n',v:r.po,z:'0.0%',f:'IF(L'+n+'=0,"",(L'+n+'-H'+n+')/L'+n+')'};
   });
-  ws['!ref']='A1:N'+(rows.length+1);
-  ws['!cols']=[{wch:12},{wch:11},{wch:9},{wch:12},{wch:7},{wch:11},{wch:11},{wch:8},{wch:9},{wch:8},{wch:8},{wch:12},{wch:17},{wch:16}];
+  rows.forEach(function(r,i){var n=i+2;ws['O'+n]={t:'n',v:r.cu};ws['P'+n]={t:'n',v:r.ct};ws['Q'+n]={t:'n',v:r.au};ws['R'+n]={t:'n',v:r.at}});
+  ws['!ref']='A1:R'+(rows.length+1);
+  ws['!cols']=[{wch:12},{wch:11},{wch:9},{wch:12},{wch:7},{wch:11},{wch:11},{wch:8},{wch:9},{wch:8},{wch:8},{wch:12},{wch:17},{wch:16},{wch:18},{wch:16},{wch:17},{wch:16}];
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'DASHBOARD');
   saveXlsx(wb,'HISTORIAL_FLOTA.xlsx');
 }
@@ -977,7 +1024,7 @@ function renderHist(){
     tb.append(h('tr',null,
       h('td',{text:fmtShort(r.fecha)+' '+r.anio}),h('td',{text:r.dia}),h('td',{text:'Sem '+r.w}),h('td',{text:r.mes}),h('td',{class:'n',text:r.anio}),
       h('td',{class:'n',text:r.t}),h('td',{class:'n',text:r.p}),h('td',{class:'n',text:r.l}),h('td',{class:'n',text:r.m}),h('td',{class:'n',text:r.pa}),h('td',{class:'n',text:r.total}),h('td',{class:'n',text:r.disp}),
-      h('td',{class:'n',text:fmtPct(r.pd)}),h('td',{class:'n',text:fmtPct(r.po)}),h('td',null,del)));
+      h('td',{class:'n',text:fmtPct(r.pd)}),h('td',{class:'n',text:fmtPct(r.po)}),h('td',{class:'n',text:r.ct?r.cu+' de '+r.ct:'—'}),h('td',{class:'n',text:r.ct||r.at?r.au+' de '+r.at:'—'}),h('td',null,del)));
   });
 }
 
@@ -994,7 +1041,30 @@ function sliceRows(rows){
   if(S.filtro==='todo')return rows;
   return rows.filter(function(r){return (S.filtro==='semana'?r.wk:r.mk)===S.sel});
 }
+function staffUse(){
+  var r={cond:{uso:0,total:0,desc:0},aux:{uso:0,total:0,desc:0}};
+  S.personal.forEach(function(p){
+    if(!p.nombre)return;
+    var k=isCond(p)?'cond':'aux',a=actualOf('per',p);
+    r[k].total++;
+    if(a==='TRABAJANDO'||a==='PROGRAMADO')r[k].uso++;else if(a==='DESCANSO')r[k].desc++;
+  });
+  return r;
+}
+function renderStaff(){
+  var su=staffUse();
+  [['c',su.cond],['a',su.aux]].forEach(function(x){
+    var d=x[1],v=$('#s-'+x[0]),n=$('#s-'+x[0]+'-n'),b=$('#s-'+x[0]+'-b');
+    v.textContent='';
+    if(!d.total){v.textContent='—';n.textContent='Aún sin cargar';b.style.width='0';return}
+    v.append(String(d.uso),h('small',{text:' de '+d.total}));
+    var libres=d.total-d.uso-d.desc;
+    n.textContent=Math.round(d.uso/d.total*100)+'% del total · '+libres+(libres===1?' libre':' libres')+(d.desc?' · '+d.desc+' de descanso':'');
+    b.style.width=(d.uso/d.total*100)+'%';
+  });
+}
 function renderDash(){
+  renderStaff();
   var rows=allRows(),sel=$('#selPer');
   $$('.seg button').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-f')===S.filtro))});
   if(S.filtro==='todo'){sel.hidden=true}
@@ -1206,6 +1276,18 @@ function bind(){
   $('#zonaF').addEventListener('change',function(e){S.zona=e.target.value;filterServicios()});
   $('#file').addEventListener('change',function(e){handleFile(e.target.files[0]);e.target.value=''});
   $('#btnExpU').addEventListener('click',exportProg);
+  $('#btnWa').addEventListener('click',function(){recalc();$('#waText').value=buildReport();$('#waPanel').hidden=false;$('#waText').scrollTop=0});
+  $('#waClose').addEventListener('click',function(){$('#waPanel').hidden=true});
+  $('#waOpen').addEventListener('click',function(){
+    var t=$('#waText').value.trim();if(!t)return;
+    window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');
+  });
+  $('#waCopy').addEventListener('click',function(){
+    var ta=$('#waText');
+    function fallback(){ta.select();try{document.execCommand('copy');toast('Texto copiado.')}catch(e){toast('Selecciona el texto y cópialo.')}}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(function(){toast('Texto copiado.')},fallback);
+    else fallback();
+  });
   $('#btnExpH').addEventListener('click',exportHist);
   $$('.seg button').forEach(function(b){b.addEventListener('click',function(){S.filtro=b.getAttribute('data-f');S.sel='';renderDash()})});
   $('#selPer').addEventListener('change',function(e){S.sel=e.target.value;renderDash()});
@@ -1240,7 +1322,7 @@ function seedLists(SEED){
   SEED.tr.forEach(function(n,i){
     var tid='t'+pad(i+1,4);
     put('tractos',tid,{placa:n,estado:'LIBRE',orden:i+1});
-    put('servicios','u'+tid,{operacion:'',tracto:n,carreta:par[n]||'',ubicacion:'',detalle:'',conductor:'',auxiliar:'',estado:'',orden:i+1,auto:true});
+    put('servicios','u'+tid,{operacion:'',tracto:n,carreta:par[n]||'',conductor:'',auxiliar:'',estado:'',orden:i+1,auto:true});
   });
   SEED.ca.forEach(function(n,i){put('carretas','c'+pad(i+1,4),{placa:n,estado:'LIBRE',orden:i+1})});
   btn.disabled=true;
@@ -1260,7 +1342,7 @@ function ensureUnitRows(){
     var ref=S.db.doc('servicios/'+x.id);
     return S.db.runTransaction(function(tx){
       return tx.get(ref).then(function(d){
-        if(!d.exists)tx.set(ref,{operacion:'',tracto:x.placa,carreta:'',ubicacion:'',detalle:'',conductor:'',auxiliar:'',estado:'',orden:x.orden,auto:true});
+        if(!d.exists)tx.set(ref,{operacion:'',tracto:x.placa,carreta:'',conductor:'',auxiliar:'',estado:'',orden:x.orden,auto:true});
       });
     });
   }}),4).then(function(fails){if(fails)toast('No se pudieron crear '+fails+' filas de programación.')});
@@ -1268,7 +1350,7 @@ function ensureUnitRows(){
 function onFirst(snap,name){
   if(snap.metadata&&!snap.metadata.fromCache){
     S.got[name]=1;
-    if(!S.live){S.live=true;clearTimeout(S.timer);setPill(S.canWrite?'on':'ro',S.canWrite?'En vivo':'En vivo · solo lectura')}
+    if(!S.live){S.live=true;clearTimeout(S.timer);setPill(S.canWrite?'on':'ro',S.canWrite?'En vivo · editor':'En vivo · solo lectura')}
   }
 }
 function stopData(){
@@ -1316,12 +1398,14 @@ async function boot(){
   try{S.db.settings({ignoreUndefinedProperties:true})}catch(e){}
   S.canWrite=false;applyPerm();
   setPill('warn','Sin sesión');
-  FB.auth.onAuthStateChanged(function(u){
+  var AP=null;
+  try{AP=FB.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION)}catch(e){}
+  Promise.resolve(AP).catch(function(){}).then(function(){FB.auth.onAuthStateChanged(function(u){
     if(!u){stopData();S.canWrite=false;setPill('warn','Sin sesión');refresh();showLogin();return}
     S.canWrite=String(u.email||'').toLowerCase()===String(C.editorEmail||'').toLowerCase();
     $('#login').hidden=true;$('#btnOut').hidden=false;$('#clave').value='';
     startData();applyPerm();
-  });
+  })});
   $('#btnOut').addEventListener('click',function(){FB.auth.signOut()});
   $('#fileSeed').addEventListener('change',function(e){
     var f=e.target.files[0];e.target.value='';if(!f)return;
