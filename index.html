@@ -11,7 +11,7 @@
   --plane:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --base:#c2c2c2;
   --border:rgba(11,11,11,.10); --hover:rgba(11,11,11,.05); --inv-bg:#191919; --inv-fg:#ffffff;
   --focus:#257de0; --bad:#dc3c3d; --good:#0aac23; --warn:#fbb315; --goodtext:#006c10;
-  --trabajo:#257de0; --prog:#f2a600; --libre:#00b894; --mantto:#f47230; --disp:#008a17; --ocup:#6a4ce2;
+  --trabajo:#257de0; --prog:#f2a600; --libre:#00b894; --mantto:#f47230; --disp:#008a17; --ocup:#ee7fac; --parado:#6a4ce2;
   --shadow:0 6px 20px rgba(0,0,0,.14);
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
@@ -20,7 +20,7 @@
     --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --base:#474747;
     --border:rgba(255,255,255,.10); --hover:rgba(255,255,255,.07); --inv-bg:#efefef; --inv-fg:#191919;
     --focus:#338ced; --goodtext:#53c556;
-    --trabajo:#338ced; --prog:#d28e05; --libre:#00a888; --mantto:#e76624; --disp:#0aac23; --ocup:#9887ef;
+    --trabajo:#338ced; --prog:#d28e05; --libre:#00a888; --mantto:#e76624; --disp:#0aac23; --ocup:#e24d8b; --parado:#9887ef;
     --shadow:0 6px 20px rgba(0,0,0,.5); color-scheme:dark;
   }
 }
@@ -28,7 +28,7 @@
   --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --base:#474747;
   --border:rgba(255,255,255,.10); --hover:rgba(255,255,255,.07); --inv-bg:#efefef; --inv-fg:#191919;
   --focus:#338ced; --goodtext:#53c556;
-  --trabajo:#338ced; --prog:#d28e05; --libre:#00a888; --mantto:#e76624; --disp:#0aac23; --ocup:#9887ef;
+  --trabajo:#338ced; --prog:#d28e05; --libre:#00a888; --mantto:#e76624; --disp:#0aac23; --ocup:#e24d8b; --parado:#9887ef;
   --shadow:0 6px 20px rgba(0,0,0,.5); color-scheme:dark;
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -54,13 +54,14 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:12p
 .grid{display:grid;gap:12px}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mb{margin-bottom:12px}
 .stat .lb{color:var(--ink2);font-size:12.5px;display:flex;align-items:center;gap:7px}
 .stat .v{font-size:28px;font-weight:650;line-height:1.15;margin-top:4px}
 .stat .n{color:var(--ink2);font-size:12px;margin-top:2px}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
-.d-t{background:var(--trabajo)} .d-p{background:var(--prog)} .d-l{background:var(--libre)} .d-m{background:var(--mantto)} .d-x{background:var(--base)}
+.d-t{background:var(--trabajo)} .d-p{background:var(--prog)} .d-l{background:var(--libre)} .d-m{background:var(--mantto)} .d-x{background:var(--base)} .d-pa{background:var(--parado)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .lbl{color:var(--ink2);font-size:12.5px}
 .btn{border:1px solid var(--base);background:var(--surface);color:var(--ink);padding:7px 13px;border-radius:8px;cursor:pointer;white-space:nowrap}
@@ -119,7 +120,7 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
 .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--ink2);font-size:12.5px}
 .legend span{display:inline-flex;align-items:center;gap:7px}
 .key{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c)}
-.sd{--c:var(--disp)} .so{--c:var(--ocup)} .st{--c:var(--trabajo)} .sp2{--c:var(--prog)} .sl{--c:var(--libre)} .sm{--c:var(--mantto)}
+.sd{--c:var(--disp)} .so{--c:var(--ocup)} .st{--c:var(--trabajo)} .sp2{--c:var(--prog)} .sl{--c:var(--libre)} .sm{--c:var(--mantto)} .spa{--c:var(--parado)}
 .chost{overflow-x:auto;overflow-y:hidden}
 .cwrap{position:relative}
 .cwrap svg{display:block;max-width:none}
@@ -152,7 +153,7 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--inv-bg);color:var(--inv-fg);padding:9px 16px;border-radius:9px;font-size:13px;z-index:20;max-width:calc(100vw - 32px);box-shadow:var(--shadow)}
 .dim{opacity:.5}
 @media (max-width:900px){
-  .g4,.g5{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g4,.g5,.g6{grid-template-columns:repeat(2,minmax(0,1fr))}
   .g2{grid-template-columns:minmax(0,1fr)}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero{grid-column:1 / -1}
@@ -208,9 +209,9 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
 
     <div class="card mb" id="seedBox" hidden>
       <div class="row">
-        <div><b>Listas iniciales</b><div class="note">Todo está vacío. Puedes cargar los 23 conductores, 16 auxiliares, 25 tractos y 3 carretas de tus capturas.</div></div>
+        <div><b>Listas iniciales</b><div class="note">Todo está vacío. Si tienes el archivo listas-iniciales.json, elígelo aquí para cargar conductores, auxiliares, tractos y carretas de una vez.</div></div>
         <span class="sp"></span>
-        <button class="btn primary" id="btnSeed">Cargar listas iniciales</button>
+        <label class="btn primary" id="lblSeed">Elegir archivo<input type="file" id="fileSeed" accept=".json,application/json" hidden></label>
       </div>
     </div>
 
@@ -272,11 +273,12 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
 
   <!-- PROGRAMACIÓN -->
   <section id="v-programacion" role="tabpanel" aria-labelledby="t-programacion" hidden>
-    <div class="grid g5 mb">
+    <div class="grid g6 mb">
       <div class="card stat"><div class="lb"><span class="dot d-t"></span>Trabajando</div><div class="v" id="c-t">0</div></div>
       <div class="card stat"><div class="lb"><span class="dot d-p"></span>Programado</div><div class="v" id="c-p">0</div></div>
       <div class="card stat"><div class="lb"><span class="dot d-l"></span>Libre</div><div class="v" id="c-l">0</div></div>
       <div class="card stat"><div class="lb"><span class="dot d-m"></span>Mantenimiento</div><div class="v" id="c-m">0</div></div>
+      <div class="card stat"><div class="lb"><span class="dot d-pa"></span>Parado</div><div class="v" id="c-pa">0</div></div>
       <div class="card stat"><div class="lb">Total</div><div class="v" id="c-tot">0</div><div class="n" id="c-note"></div></div>
     </div>
     <div class="card mb">
@@ -310,7 +312,7 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
           </tr></thead>
           <tbody id="tb-servicios"></tbody>
         </table>
-        <div class="empty" id="em-servicios">Aún no hay servicios programados. Agrega uno y elige tracto, carreta, conductor y auxiliar entre los que están libres.</div>
+        <div class="empty" id="em-servicios">Aquí aparece una fila por cada tracto que cargues en Disponibles. Elige operación, carreta, conductor, auxiliar y estado entre lo que está libre.</div>
       </div>
       <p class="note">En las listas desplegables solo aparecen los que están libres. Si una placa o persona se repite en dos filas, el campo se marca en rojo.</p>
     </div>
@@ -338,11 +340,11 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
         <div class="chead"><div><h2>Disponibilidad y ocupabilidad por día</h2></div>
           <div class="legend"><span><i class="key sd"></i>% Disponibilidad</span><span><i class="key so"></i>% Ocupabilidad</span></div></div>
         <div class="chost" id="chBars"></div>
-        <p class="note">Disponibilidad = (Total − Mantenimiento) / Total. Ocupabilidad = (Disponibles − Libres) / Disponibles; lo programado cuenta como ocupado. <a data-go="historial">Ver tabla</a></p>
+        <p class="note">Disponibilidad = (Total − Mantenimiento − Parado) / Total. Ocupabilidad = (Disponibles − Libres) / Disponibles; lo programado cuenta como ocupado. <a data-go="historial">Ver tabla</a></p>
       </div>
       <div class="card">
         <div class="chead"><div><h2>Evolución de la flota</h2></div>
-          <div class="legend"><span><i class="key st"></i>Trabajando</span><span><i class="key sp2"></i>Programado</span><span><i class="key sl"></i>Libre</span><span><i class="key sm"></i>Mantenimiento</span></div></div>
+          <div class="legend"><span><i class="key st"></i>Trabajando</span><span><i class="key sp2"></i>Programado</span><span><i class="key sl"></i>Libre</span><span><i class="key sm"></i>Mantenimiento</span><span><i class="key spa"></i>Parado</span></div></div>
         <div class="chost" id="chLines"></div>
         <p class="note">Unidades por estado en cada día registrado. <a data-go="historial">Ver tabla</a></p>
       </div>
@@ -362,7 +364,7 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
         <table class="hs">
           <thead><tr>
             <th>Fecha</th><th>Día</th><th>Semana</th><th>Mes</th><th class="n">Año</th>
-            <th class="n">Trabajando</th><th class="n">Programado</th><th class="n">Libre</th><th class="n">Mantto</th><th class="n">Total</th><th class="n">Disponibles</th><th class="n">% Disp.</th><th class="n">% Ocup.</th><th></th>
+            <th class="n">Trabajando</th><th class="n">Programado</th><th class="n">Libre</th><th class="n">Mantto</th><th class="n">Parado</th><th class="n">Total</th><th class="n">Disponibles</th><th class="n">% Disp.</th><th class="n">% Ocup.</th><th></th>
           </tr></thead>
           <tbody id="tbH"></tbody>
         </table>
@@ -383,7 +385,7 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
 'use strict';
 
 /* ---------- utilidades ---------- */
-var PROG_ST=['PROGRAMADO','TRABAJANDO','MANTENIMIENTO'];
+var PROG_ST=['PROGRAMADO','TRABAJANDO','MANTENIMIENTO','PARADO'];
 var OPERACIONES=['Congelado / Acopio local','Secos Local','Secos Lejano','Multiformato Provincia','Mass Provincia'];
 var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 var MES_C=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -436,7 +438,7 @@ function errMsg(e){
 /* ---------- estado ---------- */
 var S={db:null,canWrite:true,live:false,personal:[],tractos:[],carretas:[],servicios:[],days:[],
   cfg:{fecha:todayStr(),contar:'tractos'},U:{cond:{},aux:{},tr:{},ca:{},dup:{}},
-  tab:'disponibles',filtro:'todo',sel:'',busca:'',zona:'',pend:null,imp:null,regDone:false,got:{}};
+  tab:'disponibles',filtro:'todo',sel:'',busca:'',zona:'',pend:null,imp:null,regDone:false,made:{},got:{}};
 var Q={};
 function enqueue(key,fn){
   var p=(Q[key]||Promise.resolve()).catch(function(){}).then(fn);
@@ -465,15 +467,16 @@ function setPill(kind,text){var p=$('#pill');p.className='pill '+kind;$('#pillT'
 function recalc(){
   var U={cond:{},aux:{},tr:{},ca:{},dup:{}};
   S.servicios.forEach(function(s){
+    if(!s.estado)return;
     [['conductor','cond'],['auxiliar','aux'],['tracto','tr'],['carreta','ca']].forEach(function(p){
       var v=norm(s[p[0]]);if(!v)return;
-      if(U[p[1]][v])U.dup[p[1]+':'+v]=1;else U[p[1]][v]=s.estado||'PROGRAMADO';
+      if(U[p[1]][v])U.dup[p[1]+':'+v]=1;else U[p[1]][v]=s.estado;
     });
   });
   S.U=U;
 }
 function isCond(r){return (r.cargo||'CONDUCTOR')!=='AUXILIAR'}
-// estado actual: LIBRE | TRABAJANDO | PROGRAMADO | MANTTO | DESCANSO
+// estado actual: LIBRE | TRABAJANDO | PROGRAMADO | MANTTO | PARADO | DESCANSO
 function actualOf(kind,rec){
   if(kind==='per'){
     if(rec.estado==='DESCANSO')return 'DESCANSO';
@@ -484,11 +487,11 @@ function actualOf(kind,rec){
   if(rec.estado==='MANTTO')return 'MANTTO';
   var k=norm(rec.placa);if(!k)return 'LIBRE';
   var s=S.U[kind][k];
-  return s==='TRABAJANDO'?'TRABAJANDO':s==='PROGRAMADO'?'PROGRAMADO':s==='MANTENIMIENTO'?'MANTTO':'LIBRE';
+  return s==='TRABAJANDO'?'TRABAJANDO':s==='PROGRAMADO'?'PROGRAMADO':s==='MANTENIMIENTO'?'MANTTO':s==='PARADO'?'PARADO':'LIBRE';
 }
-var ACT_LBL={LIBRE:'Libre',TRABAJANDO:'Trabajando',PROGRAMADO:'Programado',MANTTO:'Mantenimiento',DESCANSO:'Descanso'};
+var ACT_LBL={LIBRE:'Libre',TRABAJANDO:'Trabajando',PROGRAMADO:'Programado',MANTTO:'Mantenimiento',PARADO:'Parado',DESCANSO:'Descanso'};
 function dotFor(v){
-  return v==='TRABAJANDO'?'d-t':v==='PROGRAMADO'?'d-p':v==='LIBRE'?'d-l':(v==='MANTENIMIENTO'||v==='MANTTO')?'d-m':'d-x';
+  return v==='TRABAJANDO'?'d-t':v==='PROGRAMADO'?'d-p':v==='LIBRE'?'d-l':(v==='MANTENIMIENTO'||v==='MANTTO')?'d-m':v==='PARADO'?'d-pa':'d-x';
 }
 function availList(kind){
   if(kind==='op')return OPERACIONES.slice();
@@ -498,7 +501,7 @@ function availList(kind){
   return S.personal.filter(function(r){return r.nombre&&isCond(r)===wantC&&actualOf('per',r)==='LIBRE'}).map(function(r){return r.nombre});
 }
 function fleetCounts(){
-  var c={TRABAJANDO:0,PROGRAMADO:0,LIBRE:0,MANTTO:0};
+  var c={TRABAJANDO:0,PROGRAMADO:0,LIBRE:0,MANTTO:0,PARADO:0};
   var arr=S.tractos.filter(function(r){return r.placa}).map(function(r){return actualOf('tr',r)});
   if(S.cfg.contar==='ambos')arr=arr.concat(S.carretas.filter(function(r){return r.placa}).map(function(r){return actualOf('ca',r)}));
   arr.forEach(function(a){if(c[a]!=null)c[a]++});
@@ -543,7 +546,7 @@ mkGrid('servicios',{coll:'servicios',kind:null,cols:[
   {f:'detalle',k:'t',ph:'Detalle del servicio'},
   {f:'conductor',k:'d',dk:'cond',ph:'— conductor —',dupk:'cond'},
   {f:'auxiliar',k:'d',dk:'aux',ph:'— auxiliar —',dupk:'aux'},
-  {f:'estado',k:'s',vals:[['PROGRAMADO','Programado'],['TRABAJANDO','Trabajando'],['MANTENIMIENTO','Mantenimiento']],def:'PROGRAMADO',dot:true}
+  {f:'estado',k:'s',vals:[['','Sin asignar'],['PROGRAMADO','Programado'],['TRABAJANDO','Trabajando'],['MANTENIMIENTO','Mantenimiento'],['PARADO','Parado']],def:'',dot:true}
 ],act:false,def:function(){return {operacion:S.zona||'',tracto:'',carreta:'',ubicacion:'',detalle:'',conductor:'',auxiliar:'',estado:'PROGRAMADO'}}});
 
 function saveField(g,id,f,v){
@@ -585,20 +588,27 @@ function makeRow(g,u){
       }
     }else{
       el=h('select',{class:'cell','aria-label':c.f,disabled:!S.canWrite});
-      el.addEventListener('change',function(){saveField(g,u.id,c.f,el.value)});
+      el.addEventListener('change',function(){
+        saveField(g,u.id,c.f,el.value);
+        if(g.name==='servicios'&&el.value&&(c.f==='conductor'||c.f==='auxiliar'||c.f==='carreta')){
+          var cur=S.servicios.filter(function(x){return x.id===u.id})[0];
+          if(cur&&!cur.estado)saveField(g,u.id,'estado','PROGRAMADO');
+        }
+      });
       td.append(el);
     }
     ctl[c.f]=el;tds[c.f]=td;tr.append(td);
   });
   var act=null;
   if(g.act){act=h('td');tr.append(act)}
-  var del=h('button',{class:'x',type:'button',title:'Quitar','aria-label':'Quitar',text:'×',disabled:!S.canWrite}),armT=null;
+  var lim=g.name==='servicios'&&u.auto,del=h('button',{class:'x',type:'button',title:lim?'Limpiar fila':'Quitar','aria-label':lim?'Limpiar fila':'Quitar',text:'×',disabled:!S.canWrite}),armT=null;
   del.addEventListener('click',function(){
     if(del.classList.contains('arm')){
       clearTimeout(armT);
-      enqueue(g.coll+'/'+u.id,function(){return S.db.doc(g.coll+'/'+u.id).delete()}).catch(denied);
+      if(lim)enqueue(g.coll+'/'+u.id,function(){return S.db.doc(g.coll+'/'+u.id).update({operacion:'',carreta:'',ubicacion:'',detalle:'',conductor:'',auxiliar:'',estado:''})}).catch(denied);
+      else enqueue(g.coll+'/'+u.id,function(){return S.db.doc(g.coll+'/'+u.id).delete()}).catch(denied);
     }else{
-      del.classList.add('arm');del.textContent='¿Quitar?';
+      del.classList.add('arm');del.textContent=lim?'¿Limpiar?':'¿Quitar?';
       armT=setTimeout(function(){del.classList.remove('arm');del.textContent='×'},3000);
     }
   });
@@ -685,13 +695,13 @@ function renderAvail(){
 /* ---------- Programación: contadores y registro ---------- */
 function renderCounters(){
   var c=fleetCounts();
-  $('#c-t').textContent=c.TRABAJANDO;$('#c-p').textContent=c.PROGRAMADO;$('#c-l').textContent=c.LIBRE;$('#c-m').textContent=c.MANTTO;
-  var tot=c.TRABAJANDO+c.PROGRAMADO+c.LIBRE+c.MANTTO;
+  $('#c-t').textContent=c.TRABAJANDO;$('#c-p').textContent=c.PROGRAMADO;$('#c-l').textContent=c.LIBRE;$('#c-m').textContent=c.MANTTO;$('#c-pa').textContent=c.PARADO;
+  var tot=c.TRABAJANDO+c.PROGRAMADO+c.LIBRE+c.MANTTO+c.PARADO;
   $('#c-tot').textContent=tot;
   $('#c-note').textContent=S.cfg.contar==='ambos'?'tractos y carretas':'tractos';
 }
 function renderRegister(){
-  var c=fleetCounts(),tot=c.TRABAJANDO+c.PROGRAMADO+c.LIBRE+c.MANTTO;
+  var c=fleetCounts(),tot=c.TRABAJANDO+c.PROGRAMADO+c.LIBRE+c.MANTTO+c.PARADO;
   var f=$('#fecha');if(document.activeElement!==f&&f.value!==S.cfg.fecha)f.value=S.cfg.fecha;
   $('#contar').value=S.cfg.contar;
   var btn=$('#btnReg'),msg=$('#regMsg');
@@ -703,8 +713,8 @@ function renderRegister(){
   var fs=validISO(S.cfg.fecha)?fmtShort(S.cfg.fecha):'';
   if(!S.canWrite)msg.textContent='Tu acceso es de solo lectura: puedes ver los datos pero no registrar.';
   else if(!tot)msg.textContent='Primero carga tractos en la pestaña Disponibles.';
-  else if(ex)msg.textContent='Ya hay un registro el '+fs+': '+ex.trabajo+' trabajando · '+(ex.programado||0)+' programado · '+ex.libre+' libre · '+ex.mantto+' mantto. Al actualizar se reemplaza.';
-  else msg.textContent='Se guardará '+c.TRABAJANDO+' trabajando · '+c.PROGRAMADO+' programado · '+c.LIBRE+' libre · '+c.MANTTO+' mantto para el '+fs+'.';
+  else if(ex)msg.textContent='Ya hay un registro el '+fs+': '+ex.trabajo+' trabajando · '+(ex.programado||0)+' programado · '+ex.libre+' libre · '+ex.mantto+' mantto · '+(ex.parado||0)+' parado. Al actualizar se reemplaza.';
+  else msg.textContent='Se guardará '+c.TRABAJANDO+' trabajando · '+c.PROGRAMADO+' programado · '+c.LIBRE+' libre · '+c.MANTTO+' mantto · '+c.PARADO+' parado para el '+fs+'.';
 }
 function saveCfg(patch){
   for(var k in patch)S.cfg[k]=patch[k];
@@ -715,13 +725,13 @@ function saveCfg(patch){
 function registrar(){
   var c=fleetCounts(),id=S.cfg.fecha;
   if(!validISO(id))return toast('Elige una fecha válida.');
-  var data={fecha:id,trabajo:c.TRABAJANDO,programado:c.PROGRAMADO,libre:c.LIBRE,mantto:c.MANTTO,base:S.cfg.contar,actualizado:new Date().toISOString()};
+  var data={fecha:id,trabajo:c.TRABAJANDO,programado:c.PROGRAMADO,libre:c.LIBRE,mantto:c.MANTTO,parado:c.PARADO,base:S.cfg.contar,actualizado:new Date().toISOString()};
   var existed=S.days.some(function(d){return d.fecha===id});
   $('#btnReg').disabled=true;
   enqueue('days/'+id,function(){return S.db.doc('days/'+id).set(data)}).then(function(){
     S.regDone=true;
     var m=$('#regMsg');m.className='msg ok';
-    m.textContent=(existed?'Actualizado: ':'Registrado: ')+fmtShort(id)+' — '+data.trabajo+' trabajando · '+data.programado+' programado · '+data.libre+' libre · '+data.mantto+' mantto.';
+    m.textContent=(existed?'Actualizado: ':'Registrado: ')+fmtShort(id)+' — '+data.trabajo+' trabajando · '+data.programado+' programado · '+data.libre+' libre · '+data.mantto+' mantto · '+data.parado+' parado.';
     setTimeout(function(){S.regDone=false;renderRegister()},6000);
     renderRegister();
   },function(e){denied(e);renderRegister()});
@@ -805,10 +815,12 @@ function parseProg(rows,out){
       u.zona=cur;
     }
     if(!anyF)continue;
+    if(u.tracto&&!u.carreta&&!u.conductor&&!u.auxiliar&&!u.ubicacion&&!u.detalle&&!norm(u.estado))continue;
     var raw=norm(u.estado),e;
     if(raw==='TRABAJO'||raw==='TRABAJANDO')e='TRABAJANDO';
     else if(raw==='MANTTO'||raw==='MTTO'||raw==='MANTENIMIENTO')e='MANTENIMIENTO';
     else if(raw==='PROGRAMADO'||raw==='PROGRAMADA')e='PROGRAMADO';
+    else if(raw==='PARADO'||raw==='PARADA')e='PARADO';
     else if(raw==='LIBRE'){out.libres++;e=null}
     else{out.sinEstado++;e='PROGRAMADO'}
     out.refs.push({tracto:u.tracto,carreta:u.carreta,conductor:u.conductor,auxiliar:u.auxiliar});
@@ -917,10 +929,10 @@ function exportProg(){
 /* ---------- cálculos del historial ---------- */
 function enrich(d){
   var dt=parseISO(d.fecha),w=isoWeek(dt);
-  var t=+d.trabajo||0,p=+d.programado||0,l=+d.libre||0,m=+d.mantto||0;
-  var total=t+p+l+m,disp=total-m;
+  var t=+d.trabajo||0,p=+d.programado||0,l=+d.libre||0,m=+d.mantto||0,pa=+d.parado||0;
+  var total=t+p+l+m+pa,disp=total-m-pa;
   return {fecha:d.fecha,dia:DIAS[dt.getUTCDay()],w:w.w,wy:w.y,wk:w.y+'-'+pad(w.w,2),mes:MESES[dt.getUTCMonth()],mk:d.fecha.slice(0,7),anio:dt.getUTCFullYear(),
-    t:t,p:p,l:l,m:m,total:total,disp:disp,pd:total?disp/total:null,po:disp?(disp-l)/disp:null};
+    t:t,p:p,l:l,m:m,pa:pa,total:total,disp:disp,pd:total?disp/total:null,po:disp?(disp-l)/disp:null};
 }
 function allRows(){
   return S.days.filter(function(d){return d&&validISO(d.fecha||'')}).map(enrich).sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0});
@@ -933,20 +945,20 @@ function exportHist(){
   if(!haveXLSX())return toast('No se pudo cargar el generador de Excel.');
   var rows=allRows();
   if(!rows.length)return toast('Todavía no hay días registrados.');
-  var head=['Fecha','Día','Semana','Mes','Año','Trabajando','Programado','Libre','Mantto','Total','Disponibles','% Disponibilidad','% Ocupabilidad'];
+  var head=['Fecha','Día','Semana','Mes','Año','Trabajando','Programado','Libre','Mantto','Parado','Total','Disponibles','% Disponibilidad','% Ocupabilidad'];
   var ws=XLSX.utils.aoa_to_sheet([head]);
   rows.forEach(function(r,i){
     var n=i+2;
     ws['A'+n]={t:'n',v:isoToSerial(r.fecha),z:'dd/mm/yyyy'};
     ws['B'+n]={t:'s',v:r.dia};ws['C'+n]={t:'s',v:'Sem '+r.w};ws['D'+n]={t:'s',v:r.mes};ws['E'+n]={t:'n',v:r.anio};
-    ws['F'+n]={t:'n',v:r.t};ws['G'+n]={t:'n',v:r.p};ws['H'+n]={t:'n',v:r.l};ws['I'+n]={t:'n',v:r.m};
-    ws['J'+n]={t:'n',v:r.total,f:'F'+n+'+G'+n+'+H'+n+'+I'+n};
-    ws['K'+n]={t:'n',v:r.disp,f:'J'+n+'-I'+n};
-    ws['L'+n]=r.pd==null?{t:'s',v:'',f:'IF(J'+n+'=0,"",K'+n+'/J'+n+')'}:{t:'n',v:r.pd,z:'0.0%',f:'IF(J'+n+'=0,"",K'+n+'/J'+n+')'};
-    ws['M'+n]=r.po==null?{t:'s',v:'',f:'IF(K'+n+'=0,"",(K'+n+'-H'+n+')/K'+n+')'}:{t:'n',v:r.po,z:'0.0%',f:'IF(K'+n+'=0,"",(K'+n+'-H'+n+')/K'+n+')'};
+    ws['F'+n]={t:'n',v:r.t};ws['G'+n]={t:'n',v:r.p};ws['H'+n]={t:'n',v:r.l};ws['I'+n]={t:'n',v:r.m};ws['J'+n]={t:'n',v:r.pa};
+    ws['K'+n]={t:'n',v:r.total,f:'F'+n+'+G'+n+'+H'+n+'+I'+n+'+J'+n};
+    ws['L'+n]={t:'n',v:r.disp,f:'K'+n+'-I'+n+'-J'+n};
+    ws['M'+n]=r.pd==null?{t:'s',v:'',f:'IF(K'+n+'=0,"",L'+n+'/K'+n+')'}:{t:'n',v:r.pd,z:'0.0%',f:'IF(K'+n+'=0,"",L'+n+'/K'+n+')'};
+    ws['N'+n]=r.po==null?{t:'s',v:'',f:'IF(L'+n+'=0,"",(L'+n+'-H'+n+')/L'+n+')'}:{t:'n',v:r.po,z:'0.0%',f:'IF(L'+n+'=0,"",(L'+n+'-H'+n+')/L'+n+')'};
   });
-  ws['!ref']='A1:M'+(rows.length+1);
-  ws['!cols']=[{wch:12},{wch:11},{wch:9},{wch:12},{wch:7},{wch:11},{wch:11},{wch:8},{wch:9},{wch:8},{wch:12},{wch:17},{wch:16}];
+  ws['!ref']='A1:N'+(rows.length+1);
+  ws['!cols']=[{wch:12},{wch:11},{wch:9},{wch:12},{wch:7},{wch:11},{wch:11},{wch:8},{wch:9},{wch:8},{wch:8},{wch:12},{wch:17},{wch:16}];
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'DASHBOARD');
   saveXlsx(wb,'HISTORIAL_FLOTA.xlsx');
 }
@@ -964,7 +976,7 @@ function renderHist(){
     });
     tb.append(h('tr',null,
       h('td',{text:fmtShort(r.fecha)+' '+r.anio}),h('td',{text:r.dia}),h('td',{text:'Sem '+r.w}),h('td',{text:r.mes}),h('td',{class:'n',text:r.anio}),
-      h('td',{class:'n',text:r.t}),h('td',{class:'n',text:r.p}),h('td',{class:'n',text:r.l}),h('td',{class:'n',text:r.m}),h('td',{class:'n',text:r.total}),h('td',{class:'n',text:r.disp}),
+      h('td',{class:'n',text:r.t}),h('td',{class:'n',text:r.p}),h('td',{class:'n',text:r.l}),h('td',{class:'n',text:r.m}),h('td',{class:'n',text:r.pa}),h('td',{class:'n',text:r.total}),h('td',{class:'n',text:r.disp}),
       h('td',{class:'n',text:fmtPct(r.pd)}),h('td',{class:'n',text:fmtPct(r.po)}),h('td',null,del)));
   });
 }
@@ -1001,7 +1013,7 @@ function renderDash(){
   $('#k-ocup').textContent=fmtPct(ao);$('#k-ocup-n').textContent='sobre unidades disponibles';
   $('#k-last-l').textContent='Unidades al '+fmtShort(last.fecha);
   $('#k-last').textContent=last.total;
-  $('#k-last-n').textContent=last.t+' trabajando · '+last.p+' programado · '+last.l+' libre · '+last.m+' mantto';
+  $('#k-last-n').textContent=last.t+' trabajando · '+last.p+' programado · '+last.l+' libre · '+last.m+' mantto · '+last.pa+' parado';
   $('#k-days').textContent=sl.length;
   $('#k-days-n').textContent=S.filtro==='todo'?'desde '+fmtShort(rows[0].fecha)+' '+rows[0].anio:'de '+rows.length+' en total';
   drawBars($('#chBars'),sl);drawLines($('#chLines'),sl);
@@ -1080,13 +1092,13 @@ function drawLines(host,rows){
   var W=Math.round(n>1?m.l+m.r+pitch*(n-1):avail);
   var X=function(i){return n>1?m.l+pitch*i:m.l+(W-m.l-m.r)/2};
   var series=[{cls:'st',n:'Trabajando',g:function(r){return r.t}},{cls:'sp2',n:'Programado',g:function(r){return r.p}},
-              {cls:'sl',n:'Libre',g:function(r){return r.l}},{cls:'sm',n:'Mantenimiento',g:function(r){return r.m}}];
+              {cls:'sl',n:'Libre',g:function(r){return r.l}},{cls:'sm',n:'Mantenimiento',g:function(r){return r.m}},{cls:'spa',n:'Parado',g:function(r){return r.pa}}];
   var mx=0;rows.forEach(function(r){series.forEach(function(s){mx=Math.max(mx,s.g(r))})});
   var ticks=niceTicks(mx),top=ticks[ticks.length-1]||1;
   var Y=function(v){return m.t+ph*(1-v/top)};
   var inner=h('div',{class:'cwrap',style:'width:'+W+'px'});host.append(inner);
   var last=rows[n-1];
-  var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,tabindex:'0',role:'img','aria-label':'Gráfico de líneas con unidades trabajando, programadas, libres y en mantenimiento por día. Último día, '+fmtShort(last.fecha)+': '+last.t+' trabajando, '+last.p+' programado, '+last.l+' libre, '+last.m+' mantenimiento. Usa las flechas para recorrer los días.'},inner);
+  var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,tabindex:'0',role:'img','aria-label':'Gráfico de líneas con unidades trabajando, programadas, libres, en mantenimiento y paradas por día. Último día, '+fmtShort(last.fecha)+': '+last.t+' trabajando, '+last.p+' programado, '+last.l+' libre, '+last.m+' mantenimiento, '+last.pa+' parado. Usa las flechas para recorrer los días.'},inner);
   ticks.forEach(function(v,i){
     sv('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),class:i===0?'bl':'gl'},svg);
     var t=sv('text',{x:m.l-8,y:Y(v)+4,'text-anchor':'end',class:'tx'},svg);t.textContent=v;
@@ -1157,7 +1169,7 @@ function refresh(){
   else if(S.tab==='dashboard')renderDash();
   else renderHist();
   applyPerm();
-  renderSeed();
+  renderSeed();ensureUnitRows();
 }
 
 /* ---------- arranque ---------- */
@@ -1213,25 +1225,45 @@ function bind(){
   if(!haveXLSX()){$('#lblUp').hidden=true;$('#btnExpU').hidden=true;$('#btnExpH').hidden=true}
 }
 var FB={auth:null,unsubs:[]};
-var SEED={cond:["SIFUENTES LOPEZ RICHARD LENNI", "SUMA JARA YUDY JESUS", "BALLON ALFERES REMIGIO ANGEL", "HUAYNA MANUEL PERCY RAUL", "CUCHO VILLAGRA FARAMIR JORGAN", "BELLIDO TURPO YERSON", "NAVARRO COLAN LUIS FERNANDO", "PUGA SERRANO ERIC PETER", "YUPANQUE CCAHUANA JOHN ARNOLD", "CUTIPA SUCARI VICTOR FERMIN", "GUILLEN HUANCA MIJAIL ALEXANDER", "CARLOS PACCO DANNY RONALD", "GONZALES CALCINA JACK RENATO", "PACOMPIA CHURATA JOSE LUIS", "RAMOS RODRIGUEZ LEONARDO ESTEBAN", "AVILA BELIZARIO PEDRO", "CHUPA APAZA LUIS ANTONIO", "AROHUANCA ANCCO CRISTIAN MIGUEL", "PILCO COAGUILA RUSSBEL JUAN", "MARTINEZ FONSECA LUIS RAMIRO", "CUCHO SUPO JESUS ADRIAN", "HUAYCHO CHARA ENOK", "HUAYCHO CHARA NOE"],
-  aux:["CONDORI PORTOCARRERO MARCO ANTONIO", "VILCHEZ CHAÑI NILWAR JOSUE", "YUCRA ANCO LEYDY YENIFER", "HUIÑAPI MACAHUACHI BENITO", "CHOQUE TUNQUIPA JOSE MANUEL", "NINA VILCA BRAYAN ANTHONI", "HUARCA ANCO SHANY MARIE", "CALDERON NAYHUA FREDY MIGUEL", "TAIPE SUAREZ JEAN DEYVI", "PUGA TACORA JOSHEP JESUS", "RIOS MAYTA LUIS ALBERTO", "JUAREZ RUBINA JOSEMANUEL KEVIN", "TICONA CHAMBI DIEGO ARMANDO", "FERNANDEZ CABANA CESAR CAMILO", "MARTINEZ PANIURA MANUEL", "ROJAS AYQUI FRANCO JHOSTIN"],
-  tr:["BSA-820", "CDM-833", "CDN-705", "BNV-793", "BWA-845", "CDM-837", "BSA-779", "CDM-710", "CDM-838", "CDN-766", "CDL-884", "CDQ-943", "BVZ-918", "BZC-808", "BJF-839", "BXO-853", "BXP-752", "BVZ-816", "CJK-886", "CJO-745", "CJL-854", "CJQ-783", "BSP-924", "CDM-753", "CDL-882"],
-  ca:["Z3B-991", "BKA-982", "BKQ-986"]};
 function renderSeed(){
   var b=$('#seedBox');if(!b)return;
   var ready=S.got&&S.got.personal&&S.got.tractos&&S.got.carretas&&S.got.servicios;
   b.hidden=!(ready&&S.canWrite&&!S.personal.length&&!S.tractos.length&&!S.carretas.length&&!S.servicios.length);
 }
-function seedLists(){
+function seedLists(SEED){
   if(!S.db||!S.canWrite||S.personal.length||S.tractos.length||S.carretas.length||S.servicios.length)return;
-  var btn=$('#btnSeed'),b=S.db.batch(),o=0;
+  var btn=$('#fileSeed'),b=S.db.batch(),o=0;
   function put(coll,id,d){b.set(S.db.collection(coll).doc(id),d)}
   SEED.cond.forEach(function(n,i){o++;put('personal','p'+pad(o,4),{nombre:n,cargo:'CONDUCTOR',estado:'LIBRE',orden:o})});
   SEED.aux.forEach(function(n){o++;put('personal','p'+pad(o,4),{nombre:n,cargo:'AUXILIAR',estado:'LIBRE',orden:o})});
-  SEED.tr.forEach(function(n,i){put('tractos','t'+pad(i+1,4),{placa:n,estado:'LIBRE',orden:i+1})});
+  var par=SEED.par||{};
+  SEED.tr.forEach(function(n,i){
+    var tid='t'+pad(i+1,4);
+    put('tractos',tid,{placa:n,estado:'LIBRE',orden:i+1});
+    put('servicios','u'+tid,{operacion:'',tracto:n,carreta:par[n]||'',ubicacion:'',detalle:'',conductor:'',auxiliar:'',estado:'',orden:i+1,auto:true});
+  });
   SEED.ca.forEach(function(n,i){put('carretas','c'+pad(i+1,4),{placa:n,estado:'LIBRE',orden:i+1})});
   btn.disabled=true;
-  b.commit().then(function(){toast('Listo: listas cargadas.')},function(e){btn.disabled=false;denied(e)});
+  b.commit().then(function(){toast('Listo: listas cargadas.');btn.disabled=false},function(e){btn.disabled=false;denied(e)});
+}
+function ensureUnitRows(){
+  if(!S.db||!S.canWrite||!S.got||!S.got.tractos||!S.got.servicios)return;
+  var used={},ids={},todo=[];
+  S.servicios.forEach(function(s){ids[s.id]=1;delete S.made[s.id];var k=norm(s.tracto);if(k)used[k]=1});
+  S.tractos.forEach(function(t){
+    var k=norm(t.placa);if(!k||used[k])return;
+    var id='u'+t.id;if(ids[id]||S.made[id])return;
+    S.made[id]=1;todo.push({id:id,placa:t.placa,orden:+t.orden||0});
+  });
+  if(!todo.length)return;
+  pool(todo.map(function(x){return function(){
+    var ref=S.db.doc('servicios/'+x.id);
+    return S.db.runTransaction(function(tx){
+      return tx.get(ref).then(function(d){
+        if(!d.exists)tx.set(ref,{operacion:'',tracto:x.placa,carreta:'',ubicacion:'',detalle:'',conductor:'',auxiliar:'',estado:'',orden:x.orden,auto:true});
+      });
+    });
+  }}),4).then(function(fails){if(fails)toast('No se pudieron crear '+fails+' filas de programación.')});
 }
 function onFirst(snap,name){
   if(snap.metadata&&!snap.metadata.fromCache){
@@ -1241,7 +1273,7 @@ function onFirst(snap,name){
 }
 function stopData(){
   FB.unsubs.forEach(function(u){try{u()}catch(e){}});FB.unsubs=[];
-  S.personal=[];S.tractos=[];S.carretas=[];S.servicios=[];S.days=[];S.live=false;S.got={};clearTimeout(S.timer);
+  S.personal=[];S.tractos=[];S.carretas=[];S.servicios=[];S.days=[];S.live=false;S.got={};S.made={};clearTimeout(S.timer);
 }
 function startData(){
   stopData();
@@ -1291,7 +1323,18 @@ async function boot(){
     startData();applyPerm();
   });
   $('#btnOut').addEventListener('click',function(){FB.auth.signOut()});
-  $('#btnSeed').addEventListener('click',seedLists);
+  $('#fileSeed').addEventListener('change',function(e){
+    var f=e.target.files[0];e.target.value='';if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      var d;try{d=JSON.parse(rd.result)}catch(x){return toast('El archivo no es válido.')}
+      var ok=['cond','aux','tr','ca'].every(function(k){return Array.isArray(d[k])&&d[k].every(function(v){return typeof v==='string'})});
+      if(!ok)return toast('El archivo no tiene el formato esperado.');
+      ['cond','aux','tr','ca'].forEach(function(k){d[k]=d[k].map(function(v){return v.trim()}).filter(Boolean)});
+      seedLists(d);
+    };
+    rd.readAsText(f);
+  });
   $('#loginForm').addEventListener('submit',function(ev){
     ev.preventDefault();
     var pw=$('#clave').value,btn=$('#loginBtn');if(!pw)return;

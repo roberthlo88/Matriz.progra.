@@ -21,3 +21,9 @@ App web para ver qué conductores, auxiliares, tractos y carretas están libres,
 
 ## Cómo funciona el acceso
 La app pide una sola clave. Si coincide con la del editor, puede modificar datos; si coincide con la del lector, solo ve. Para cambiar una clave: Firebase > Authentication > Usuarios > menú de la fila > Restablecer contraseña, o borra el usuario y créalo de nuevo.
+
+## Estados de la programación
+- **Sin asignar:** la fila existe pero la unidad sigue libre. Al elegir conductor, auxiliar o carreta pasa sola a Programado.
+- **Programado / Trabajando:** la unidad, el conductor y el auxiliar de esa fila dejan de figurar como libres.
+- **Mantenimiento y Parado:** la unidad no cuenta como disponible. Disponibilidad = (Total − Mantenimiento − Parado) / Total.
+- Cada tracto que cargues en Disponibles tiene su fila en Programación. El botón × de esas filas las limpia, no las borra.
