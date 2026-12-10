@@ -328,9 +328,9 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
           <button class="btn primary sm" id="waShare" hidden>Compartir</button>
           <button class="btn primary sm" id="waCopyImg">Copiar imagen</button>
           <button class="btn sm" id="waDown">Descargar imagen</button>
-          <button class="btn sm" id="waOpen">Abrir WhatsApp</button>
+          <button class="btn primary sm" id="waOpen">Enviar por WhatsApp</button>
         </div>
-        <p class="note" id="waHelp">En computadora: copia la imagen, abre WhatsApp y pégala con Ctrl+V. En celular: pulsa Compartir y elige WhatsApp.</p>
+        <p class="note" id="waHelp">En celular: «Enviar por WhatsApp» abre el menú de compartir con la imagen ya adjunta; elige el grupo. En computadora: copia la imagen, abre WhatsApp Web y pégala en el grupo con Ctrl+V.</p>
       </div>
       <datalist id="zonas"></datalist>
       <datalist id="destinos"></datalist>
@@ -873,7 +873,7 @@ function waCaption(){
   return 'Programación de transporte '+regNombre()+f+'\n'+c.TRABAJANDO+' trabajando, '+c.PROGRAMADO+' programados, '+c.LIBRE+' libres, '+c.MANTTO+' en mantenimiento, '+c.PARADO+' parados.';
 }
 function genReport(){
-  var img=$('#waImg'),wt=$('#waWait'),bt=$$('#waShare,#waCopyImg,#waDown');
+  var img=$('#waImg'),wt=$('#waWait'),bt=$$('#waShare,#waCopyImg,#waDown,#waOpen');
   var seq=WA.seq=(WA.seq||0)+1;
   img.hidden=true;wt.hidden=false;wt.textContent='Generando imagen…';
   bt.forEach(function(b){b.disabled=true});WA.blob=null;
@@ -1532,7 +1532,19 @@ function bind(){
   });
   $('#waOp').addEventListener('change',function(e){WA.op=e.target.value;genReport()});
   $('#waAll').addEventListener('click',waAll);
-  $('#waOpen').addEventListener('click',function(){window.open('https://wa.me/?text='+encodeURIComponent(waCaption()),'_blank','noopener')});
+  $('#waOpen').addEventListener('click',function(){
+    if(!WA.blob)return;
+    var f=waFile(),canShare=false;
+    try{canShare=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){}
+    if(canShare){
+      navigator.share({files:[f],title:'Programación de transporte',text:waCaption()}).catch(function(e){if(e&&e.name!=='AbortError')toast('No se pudo compartir. Usa Descargar imagen.')});
+      return;
+    }
+    var w=window.open('https://web.whatsapp.com/','_blank');
+    try{
+      navigator.clipboard.write([new ClipboardItem({'image/png':WA.blob})]).then(function(){toast('Imagen copiada. En WhatsApp abre el grupo y pégala con Ctrl+V.')},function(){toast('No se pudo copiar. Usa Descargar imagen y adjúntala en WhatsApp.')});
+    }catch(e){toast('Tu navegador no deja copiar imágenes. Usa Descargar imagen y adjúntala en WhatsApp.')}
+  });
   $('#btnExpH').addEventListener('click',exportHist);
   $$('.seg button').forEach(function(b){b.addEventListener('click',function(){S.filtro=b.getAttribute('data-f');S.sel='';renderDash()})});
   $('#selPer').addEventListener('change',function(e){S.sel=e.target.value;renderDash()});
