@@ -307,6 +307,19 @@ td.idx{color:var(--ink2);width:34px;text-align:right;padding-right:8px;font-vari
       </div>
     </div>
 
+    <div class="card mb" id="descCard" hidden>
+      <div class="row">
+        <b>Descansos del día</b>
+        <span class="lbl">Cada persona descansa un solo día por semana (de lunes a domingo)</span>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <select class="field" id="descPer" aria-label="Persona que descansa" data-w></select>
+        <button class="btn primary" id="btnDesc" type="button" data-w>Dar descanso</button>
+      </div>
+      <div class="chips" id="descChips" style="margin-top:10px"></div>
+      <p class="note" id="descNote" style="margin:8px 0 0"></p>
+    </div>
+
     <div class="card" id="progCard">
       <div class="row toolbar">
         <input class="field grow" type="search" id="buscar" placeholder="Buscar placa, conductor, auxiliar…" aria-label="Buscar servicios">
@@ -445,8 +458,9 @@ var OPERACIONES=['Congelado / Acopio local','Congelado / Acopio lejano','Mass Se
 var REGIONES=[{id:'arequipa',nombre:'Arequipa'}],REGION='arequipa';
 function RB(){return REGION==='arequipa'?'':'regiones/'+REGION+'/'}
 function regNombre(id){id=id||REGION;var r=REGIONES.filter(function(x){return x.id===id})[0];return r?r.nombre:id}
+var OPS_DEF=OPERACIONES.slice();
 var OP_VIEJAS={'SECOS LOCAL':'Mass Secos Local','SECOS LEJANO':'Mass Secos Lejano'};
-function normOp(v){v=String(v==null?'':v).replace(/\s+/g,' ').trim();return OP_VIEJAS[norm(v)]||v}
+function normOp(v){v=String(v==null?'':v).replace(/\s+/g,' ').trim();if(S.opsCustom)return v;return OP_VIEJAS[norm(v)]||v}
 var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 var MES_C=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 var DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
@@ -474,6 +488,7 @@ function sv(name,attrs,parent){
 function norm(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').toUpperCase().trim()}
 function pad(n,l){n=String(n);while(n.length<l)n='0'+n;return n}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1,2)+'-'+pad(d.getDate(),2)}
+function weekKey(iso){var w=isoWeek(parseISO(iso));return w.y+'-W'+pad(w.w,2)}
 function parseISO(s){var p=s.split('-').map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2]))}
 function validISO(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!isNaN(parseISO(s).getTime())}
 function isoWeek(dt){
@@ -500,6 +515,7 @@ var S={db:null,canWrite:true,live:false,personal:[],tractos:[],carretas:[],servi
   cfg:{fecha:todayStr(),contar:'tractos'},U:{cond:{},aux:{},tr:{},ca:{},dup:{}},
   tab:'disponibles',filtro:'todo',sel:'',busca:'',zona:'',pend:null,imp:null,regDone:false,made:{},got:{}};
 var Q={};
+S.descSem=false;S.descansos=[];S.restDay={};
 function enqueue(key,fn){
   var p=(Q[key]||Promise.resolve()).catch(function(){}).then(fn);
   Q[key]=p;return p;
@@ -526,6 +542,7 @@ function setPill(kind,text){var p=$('#pill');p.className='pill '+kind;$('#pillT'
 /* ---------- lógica de disponibilidad ---------- */
 function recalc(){
   var U={cond:{},aux:{},tr:{},ca:{},dup:{}};
+  S.restDay={};(S.descansos||[]).forEach(function(d){if(d.fecha===S.cfg.fecha)S.restDay[d.pid]=true});
   S.servicios.forEach(function(s){
     if(!s.estado)return;
     [['conductor','cond'],['auxiliar','aux'],['tracto','tr'],['carreta','ca']].forEach(function(p){
@@ -539,7 +556,8 @@ function isCond(r){return (r.cargo||'CONDUCTOR')!=='AUXILIAR'}
 // estado actual: LIBRE | TRABAJANDO | PROGRAMADO | MANTTO | PARADO | DESCANSO
 function actualOf(kind,rec){
   if(kind==='per'){
-    if(rec.estado==='DESCANSO')return 'DESCANSO';
+    if(S.descSem){if(S.restDay[rec.id])return 'DESCANSO'}
+    else if(rec.estado==='DESCANSO')return 'DESCANSO';
     var nm=norm(rec.nombre);if(!nm)return 'LIBRE';
     var st=S.U.cond[nm]||S.U.aux[nm];
     return st==='TRABAJANDO'||st==='PROGRAMADO'?st:'LIBRE';
@@ -802,6 +820,8 @@ function reportImage(cb,op){
     var base=S.tractos.filter(function(r){return r.placa&&actualOf('tr',r)==='MANTTO'&&!inTable[norm(r.placa)]}).map(function(r){return r.placa});
     var addFoot=function(label,arr){wrap(label+' ('+arr.length+'): '+(arr.length?arr.join(', '):'ninguno'),W-2*pad).forEach(function(l){foot.push(l)})};
     if(base.length)addFoot('En mantenimiento',base);
+    var desc=S.personal.filter(function(r){return r.nombre&&actualOf('per',r)==='DESCANSO'}).map(function(r){return r.nombre});
+    if(S.descSem||desc.length)addFoot('En descanso',desc);
     addFoot('Tractos libres',availList('tr'));addFoot('Carretas libres',availList('ca'));
     addFoot('Conductores libres',availList('cond'));addFoot('Auxiliares libres',availList('aux'));
   }
@@ -1007,6 +1027,36 @@ function renderCons(){
   if(any>1)row('Total',sum,true);
   $('#consNote').textContent=pending?'Cargando regiones…':'Se calcula con la programación guardada de cada región para '+(validISO(S.cfg.fecha)?fmtLong(S.cfg.fecha):'la fecha elegida')+'. Una región sin programación aparece toda como libre.';
 }
+function renderDescanso(){
+  var card=$('#descCard');card.hidden=!S.descSem;
+  if(!S.descSem)return;
+  var fecha=S.cfg.fecha,byP={};
+  S.descansos.forEach(function(d){byP[d.pid]=d});
+  var chips=$('#descChips');chips.textContent='';
+  var hoy=S.descansos.filter(function(d){return d.fecha===fecha});
+  if(!hoy.length)chips.append(h('span',{class:'lbl',text:'Nadie en descanso este día.'}));
+  hoy.forEach(function(d){
+    var x=h('button',{class:'x',type:'button',title:'Quitar descanso','aria-label':'Quitar descanso de '+d.nombre,text:'×',disabled:!S.canWrite}),t=null;
+    x.addEventListener('click',function(){
+      if(x.classList.contains('arm')){clearTimeout(t);if(typeof quitarDescanso==='function')quitarDescanso(d)}
+      else{x.classList.add('arm');x.textContent='¿Quitar?';t=setTimeout(function(){x.classList.remove('arm');x.textContent='×'},3000)}
+    });
+    chips.append(h('span',{class:'chip'},d.nombre+' · '+(d.cargo==='AUXILIAR'?'auxiliar':'conductor')+' ',x));
+  });
+  var sel=$('#descPer'),el=S.personal.filter(function(p){
+    if(!p.nombre||byP[p.id])return false;
+    var nm=norm(p.nombre);return !(S.U.cond[nm]||S.U.aux[nm]);
+  });
+  var sig=el.map(function(p){return p.id+p.nombre}).join('|');
+  if(sel._sig!==sig){
+    var cur=sel.value;sel._sig=sig;sel.textContent='';
+    sel.append(h('option',{value:'',text:'— elegir persona —'}));
+    el.forEach(function(p){sel.append(h('option',{value:p.id,text:p.nombre+' ('+(p.cargo==='AUXILIAR'?'auxiliar':'conductor')+')'}))});
+    sel.value=cur;if(sel.value!==cur)sel.value='';
+  }
+  var otros=S.descansos.filter(function(d){return d.fecha!==fecha}).sort(function(a,b){return a.fecha<b.fecha?-1:1});
+  $('#descNote').textContent=otros.length?'Ya descansaron otro día de esta semana y no se les puede dar otro: '+otros.map(function(d){return d.nombre+' ('+fmtShort(d.fecha)+')'}).join(', ')+'.':'Nadie más ha descansado esta semana.';
+}
 function renderZonas(){
   var list=OPERACIONES.slice();
   S.servicios.forEach(function(s){if(s.operacion&&list.indexOf(s.operacion)<0)list.push(s.operacion)});
@@ -1014,7 +1064,7 @@ function renderZonas(){
   if(f._sig!==sig){f._sig=sig;f.textContent='';f.append(h('option',{value:'',text:'Todas las operaciones'}));list.forEach(function(z){f.append(h('option',{value:z,text:z}))})}
   if(S.zona&&list.indexOf(S.zona)<0)S.zona='';
   f.value=S.zona;
-  var dl=$('#destinos'),ds=['Arequipa','Tacna','Juliaca','Cusco','Abancay'];
+  var dl=$('#destinos'),ds=['Arequipa','Tacna','Juliaca','Cusco','Abancay','Mollendo','Camaná','Ilo','Moquegua'];
   S.servicios.forEach(function(s){var d=(s.destino||'').trim();if(d&&ds.indexOf(d)<0)ds.push(d)});
   var dsig=ds.join('|');
   if(dl._sig!==dsig){dl._sig=dsig;dl.textContent='';ds.forEach(function(d){dl.append(h('option',{value:d}))})}
@@ -1466,7 +1516,7 @@ function showTab(name,fromHash){
 function refresh(){
   recalc();
   if(S.tab==='disponibles'){renderAvail();syncGrid(GRIDS.personal);syncGrid(GRIDS.tractos);syncGrid(GRIDS.carretas)}
-  else if(S.tab==='programacion'){renderCounters();renderRegister();renderZonas();syncGrid(GRIDS.servicios)}
+  else if(S.tab==='programacion'){renderCounters();renderRegister();renderZonas();renderDescanso();syncGrid(GRIDS.servicios)}
   else if(S.tab==='dashboard')renderDash();
   else if(S.tab==='consolidado')renderCons();
   else renderHist();
@@ -1615,7 +1665,38 @@ function onFirst(snap,name){
 function stopData(){
   FB.unsubs.forEach(function(u){try{u()}catch(e){}});FB.unsubs=[];
   if(FB.unsubServ){try{FB.unsubServ()}catch(e){}FB.unsubServ=null}
+  if(FB.unsubDesc){try{FB.unsubDesc()}catch(e){}FB.unsubDesc=null}
+  S.descansos=[];
   S.personal=[];S.tractos=[];S.carretas=[];S.servicios=[];S.days=[];S.live=false;S.got={};S.made={};S.migOK=false;S.dataOn=false;clearTimeout(S.timer);
+}
+function subDesc(){
+  if(FB.unsubDesc){try{FB.unsubDesc()}catch(e){}FB.unsubDesc=null}
+  S.descansos=[];
+  if(!S.descSem)return;
+  var wk=weekKey(S.cfg.fecha);S.descWk=wk;
+  FB.unsubDesc=S.db.collection(RB()+'descansos').where('semana','==',wk).onSnapshot(function(snap){
+    if(wk!==weekKey(S.cfg.fecha))return;
+    S.descansos=snap.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o});
+    refresh();
+  },FB.onErr);
+}
+function darDescanso(){
+  var pid=$('#descPer').value;if(!pid||!S.canWrite||!S.db)return;
+  var p=S.personal.filter(function(x){return x.id===pid})[0];if(!p)return;
+  var nm=norm(p.nombre);
+  if(S.U.cond[nm]||S.U.aux[nm])return toast(p.nombre+' está en la programación de este día. Quítalo de la fila antes de darle descanso.');
+  var wk=weekKey(S.cfg.fecha),fecha=S.cfg.fecha,ref=S.db.doc(RB()+'descansos/'+wk+'_'+pid);
+  $('#btnDesc').disabled=true;
+  S.db.runTransaction(function(tx){return tx.get(ref).then(function(d){
+    if(d.exists){var e=new Error('ya');e.ya=d.data().fecha;throw e}
+    tx.set(ref,{semana:wk,fecha:fecha,pid:pid,nombre:p.nombre,cargo:p.cargo||'CONDUCTOR'});
+  })}).then(function(){toast('Descanso registrado: '+p.nombre)},function(e){
+    if(e&&e.ya)toast(p.nombre+' ya descansó el '+fmtShort(e.ya)+'. Solo se permite un día de descanso por semana.');else denied(e);
+  }).then(function(){$('#btnDesc').disabled=!S.canWrite});
+}
+function quitarDescanso(d){
+  var P=RB()+'descansos/'+d.id;
+  enqueue(P,function(){return S.db.doc(P).delete()}).catch(denied);
 }
 function servColl(){return RB()+'prog/'+S.cfg.fecha+'/servicios'}
 FB.onErr=function(e){
@@ -1646,6 +1727,7 @@ function subServ(){
 function onDateChange(){
   if(!S.db||!S.dataOn)return;
   subServ();
+  if(S.descSem&&S.descWk!==weekKey(S.cfg.fecha))subDesc();
 }
 function migrarUnaVez(){
   if(!S.db||!S.canWrite||REGION!=='arequipa'){S.migOK=true;return}
@@ -1702,7 +1784,7 @@ function startData(){
       onFirst(snap,name);refresh();
     },onErr));
   });
-  S.dataOn=true;subServ();
+  S.dataOn=true;subServ();subDesc();
   FB.unsubs.push(S.db.collection(RB()+'days').onSnapshot(function(snap){
     S.days=snap.docs.map(function(d){return d.data()});
     onFirst(snap,'days');refresh();
@@ -1717,6 +1799,10 @@ function edOf(id){var r=REGIONES.filter(function(x){return x.id===id})[0];return
 function setRegion(id){
   REGION=id;try{sessionStorage.setItem('region',id)}catch(e){}
   S.canWrite=FB.jef||edOf(id);
+  var rg=REGIONES.filter(function(x){return x.id===id})[0];S.descSem=!!(rg&&rg.descSem);
+  S.opsCustom=!!(rg&&rg.ops&&rg.ops.length);OPERACIONES=S.opsCustom?rg.ops.slice():OPS_DEF.slice();WA.op='';
+  GRIDS.personal.cols[2].vals=S.descSem?[['LIBRE','Disponible']]:[['LIBRE','Disponible'],['DESCANSO','Descanso']];
+  ['personal','tractos','carretas','servicios'].forEach(function(n){var g=GRIDS[n];g.rows={};g.tb.textContent=''});
   ['personal','tractos','carretas'].forEach(function(n){GRIDS[n].coll=RB()+n});
   GRIDS.servicios.coll=servColl();
   S.cfg.contar='tractos';S.zona='';S.busca='';$('#buscar').value='';
@@ -1752,7 +1838,7 @@ async function boot(){
   if(typeof firebase==='undefined'){S.canWrite=false;applyPerm();setPill('off','Sin conexión');showLogin('No se pudo cargar Firebase. Revisa tu conexión a internet.');return}
   if(!C||!C.apiKey||/^PEGA/.test(C.apiKey)){S.canWrite=false;applyPerm();setPill('off','Sin configurar');showLogin('Falta configurar Firebase. Abre firebase-config.js y pega los datos de tu proyecto.');$('#loginBtn').disabled=true;return}
   var RL=(C.regiones&&C.regiones.length)?C.regiones:[{id:'arequipa',nombre:'Arequipa',editorEmail:C.editorEmail}];
-  REGIONES=RL.map(function(r){return {id:String(r.id),nombre:r.nombre||String(r.id),editorEmail:String(r.editorEmail||'').toLowerCase()}});
+  REGIONES=RL.map(function(r){return {id:String(r.id),nombre:r.nombre||String(r.id),editorEmail:String(r.editorEmail||'').toLowerCase(),descSem:!!r.descansoSemanal,ops:Array.isArray(r.operaciones)?r.operaciones.map(String):null}});
   FB.viewer=String(C.jefaturaEmail||C.viewerEmail||'').toLowerCase();FB.regs=[];FB.email='';
   var rs0=$('#regSel');rs0.textContent='';REGIONES.forEach(function(r){rs0.append(h('option',{value:r.id,text:r.nombre}))});
   firebase.initializeApp(C);
@@ -1778,6 +1864,7 @@ async function boot(){
   })});
   $('#btnOut').addEventListener('click',function(){FB.auth.signOut()});
   $('#btnCopia').addEventListener('click',copiarDia);
+  $('#btnDesc').addEventListener('click',darDescanso);
   $('#regSel').addEventListener('change',function(e){setRegion(e.target.value)});
   setInterval(function(){if(S.tab==='consolidado'&&S.central&&!document.hidden)loadCons()},60000);
   $('#fileSeed').addEventListener('change',function(e){
